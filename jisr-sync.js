@@ -7,6 +7,9 @@ var SDK=[
  'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'];
 var auth=null,db=null,user=null,ctx=null,pushTm=null,dirty=false,sdkState=0,sdkCbs=[],unsub=null;
+var authReady=false,peekQ=[];
+function flushPeek(){var q=peekQ;peekQ=[];q.forEach(function(f){f()})}
+function peek(scope,cb){var d0=false;function fin(d){if(d0)return;d0=true;cb(d)}setTimeout(function(){fin(null)},8000);peekQ.push(function(){if(!user||!db)return fin(null);db.collection('users').doc(user.uid).collection('progress').doc(scope).get().then(function(d){fin(d.exists?(d.data().done||{}):null)}).catch(function(){fin(null)})});if(authReady)flushPeek()}
 var T={
  ar:{acct:'الحساب',signin:'تسجيل الدخول',signup:'حساب جديد',email:'الإيميل',pass:'الباسورد',google:'الدخول بحساب جوجل',skip:'ليس دلوقتي',signout:'تسجيل خروج',have:'عندك حساب؟ سجّل دخول',need:'لسه ماعملتش حساب؟ اعمل واحد',bad:'في حاجة غلط، جرب تاني',badmail:'الإيميل مش مظبوط',short:'الباسورد لازم ٦ حروف على الأقل',used:'الإيميل ده مسجل قبل كده، سجّل دخول',wrong:'إيميل أو باسورد غلط',saved:'تقدمك محفوظ في حسابك',notsaved:'تقدمك بيتحفظ على الموبايل بس',prompt:'سجّل حساب عشان تحفظ تقدمك',prompt2:'تقدمك في كل لغة هيتحفظ في حسابك ويرجعلك على أي موبايل',go:'يلا',synced:'متزامن',working:'ثانية...',weak:'الباسورد ضعيف',net:'مفيش نت، هنحاول تاني لما النت يرجع'},
  en:{acct:'Account',signin:'Sign in',signup:'Create account',email:'Email',pass:'Password',google:'Continue with Google',skip:'Not now',signout:'Sign out',have:'Have an account? Sign in',need:'No account? Create one',bad:'Something went wrong, try again',badmail:'Invalid email',short:'Password needs 6+ characters',used:'This email already has an account, sign in',wrong:'Wrong email or password',saved:'Progress saved to your account',notsaved:'Progress saved on this device only',prompt:'Create an account to save your progress',prompt2:'Your progress in every language stays in your account and follows you to any phone',go:"Let's go",synced:'Synced',working:'One moment...',weak:'Weak password',net:'No connection, will retry when back online'}};
@@ -44,7 +47,7 @@ function boot(){
   try{firebase.initializeApp(CFG)}catch(e){}
   auth=firebase.auth();db=firebase.firestore();
   auth.onAuthStateChanged(function(u){
-   var was=user;user=u;
+   var was=user;user=u;authReady=true;flushPeek();
    if(u&&!was){
     docRef().get({source:'server'}).catch(function(){return docRef().get()}).then(function(doc){
      var S0=snap();
@@ -138,5 +141,5 @@ function init(o){
  ctx=o;boot();
  window.addEventListener('online',function(){if(dirty)push()});
 }
-return{init:init,open:open,bar:bar,pushSoon:pushSoon,afterProgress:afterProgress,user:function(){return user}};
+return{init:init,open:open,bar:bar,peek:peek,pushSoon:pushSoon,afterProgress:afterProgress,user:function(){return user}};
 })();
