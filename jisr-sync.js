@@ -46,9 +46,12 @@ function boot(){
   auth.onAuthStateChanged(function(u){
    var was=user;user=u;
    if(u&&!was){
-    docRef().get().then(function(doc){
-     var M=doc.exists?merge(snap(),doc.data()):snap();
-     apply(M);ctx.save();push();
+    docRef().get({source:'server'}).catch(function(){return docRef().get()}).then(function(doc){
+     var S0=snap();
+     var M=doc.exists?merge(S0,doc.data()):S0;
+     apply(M);ctx.save();
+     var empty=!Object.keys(S0.done||{}).length&&!(S0.xp||0)&&!(S0.stars||0);
+     if(doc.exists||!empty)push();
      bar();if(ctx.refresh)ctx.refresh();
     }).catch(function(){bar()});
    } else {bar();if(ctx.refresh)ctx.refresh()}
